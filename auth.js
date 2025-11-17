@@ -105,8 +105,9 @@ function validatePassword(password) {
 /**
  * Обновление интерфейса в зависимости от статуса авторизации
  * @param {object|null} user - Объект пользователя или null
+ * @param {boolean} isNewLogin - Флаг реального входа (не просто проверка статуса)
  */
-function updateUI(user) {
+function updateUI(user, isNewLogin = false) {
   const profileIcon = document.querySelector('.profile-icon');
   const profileInitial = document.querySelector('.profile-initial');
   
@@ -121,8 +122,10 @@ function updateUI(user) {
     // Закрываем модальное окно авторизации
     window.location.hash = '#close';
     
-    // Показываем уведомление
-    showNotification(`Добро пожаловать, ${email}!`, 'success');
+    // Показываем уведомление ТОЛЬКО при реальном входе, не при каждой загрузке страницы
+    if (isNewLogin) {
+      showNotification(`Добро пожаловать, ${email}!`, 'success');
+    }
     
     // Можно добавить кнопку выхода
     addLogoutButton();
@@ -206,7 +209,12 @@ async function handleRegister(e) {
   
   try {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    
+    // Показываем приветствие при регистрации
     showNotification('Регистрация успешна! Добро пожаловать!', 'success');
+    
+    // Помечаем что это новый вход для updateUI
+    window._justLoggedIn = true;
     
     // Очищаем форму
     e.target.reset();
@@ -262,7 +270,12 @@ async function handleLogin(e) {
   
   try {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    
+    // Показываем успешный вход
     showNotification('Вход выполнен успешно!', 'success');
+    
+    // Помечаем что это новый вход для updateUI
+    window._justLoggedIn = true;
     
     // Очищаем форму
     e.target.reset();
@@ -332,7 +345,14 @@ function initAuth() {
   
   // Отслеживаем изменения статуса авторизации
   onAuthStateChanged(auth, (user) => {
-    updateUI(user);
+    // Проверяем флаг "только что вошли"
+    const isNewLogin = window._justLoggedIn || false;
+    
+    // Обновляем UI (приветствие показывается только если isNewLogin = true)
+    updateUI(user, isNewLogin);
+    
+    // Сбрасываем флаг после использования
+    window._justLoggedIn = false;
   });
   
   console.log('✅ Система авторизации инициализирована');
